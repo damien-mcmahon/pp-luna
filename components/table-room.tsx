@@ -61,7 +61,7 @@ import {
   TeamMetric,
   Votes,
 } from "@/lib/types";
-import { alignmentForVotes, averageForVotes, isRoundUnanimous, mostCommonSizes } from "@/lib/voting";
+import { alignmentForVotes, averageForVotes, isRoundUnanimous, mostCommonSizes, shouldCelebrateUnanimityReveal } from "@/lib/voting";
 
 const MAX_TABLE_MEMBERS = 20;
 const DENSE_SEAT_THRESHOLD = 8;
@@ -327,9 +327,9 @@ export default function TableRoom({ slug }: { slug: string }) {
   const persistQueueRef = useRef<Promise<void>>(Promise.resolve());
   const applyRemoteTableRef = useRef<(remoteTable: TableRecord) => void>(() => undefined);
   const [confettiBurst, setConfettiBurst] = useState(0);
-  // Tracks the last seen unanimity state per round so a burst only fires on a
-  // genuine non-unanimous -> unanimous transition, never on a fresh page load.
-  const unanimityRef = useRef<{ roundId: string; isUnanimous: boolean } | null>(null);
+  // Tracks the last seen reveal state per round so a burst only fires on a genuine
+  // unrevealed -> revealed transition for an unanimous round, never on a fresh load.
+  const revealStateRef = useRef<{ roundId: string; revealed: boolean } | null>(null);
 
   const currentMember = table?.members.find((member) => member.id === identity?.participantId);
   const isSpectator = identity?.role === "spectator";
@@ -486,24 +486,20 @@ export default function TableRoom({ slug }: { slug: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table?.currentRound.revealStartedAt, table?.currentRound.revealed, isCreator]);
 
-  // Fire a burst only when an unrevealed round flips from non-unanimous to
-  // unanimous. The ref is re-baselined whenever the round ID changes, so loading
-  // or refreshing into an already-unanimous round never animates.
+  // Fire a burst only on the reveal transition itself: the same round was
+  // previously unrevealed and is now revealed and unanimous. The ref is
+  // re-baselined on every table state, so loading or refreshing into an
+  // already-revealed round, or moving to a different round, never animates.
   useEffect(() => {
     if (!table) return;
     const { id: roundId, revealed } = table.currentRound;
     const isUnanimous = hostedTablesEnabled
       ? table.currentRound.isUnanimous === true
       : isRoundUnanimous(table.members, table.currentRound.votes);
-    const previous = unanimityRef.current;
-    const justTurnedUnanimous = Boolean(previous)
-      && previous!.roundId === roundId
-      && !previous!.isUnanimous
-      && isUnanimous;
-    unanimityRef.current = { roundId, isUnanimous };
-    if (!revealed && justTurnedUnanimous) {
+    if (shouldCelebrateUnanimityReveal(revealStateRef.current, { roundId, revealed, isUnanimous })) {
       setConfettiBurst((count) => count + 1);
     }
+    revealStateRef.current = { roundId, revealed };
   }, [table]);
 
   async function joinTable(event: FormEvent<HTMLFormElement>) {

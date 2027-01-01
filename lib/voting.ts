@@ -37,3 +37,19 @@ export function isRoundUnanimous(participants: Participant[] | undefined, votes:
   if (values.some((value) => value === null || value === undefined)) return false;
   return values.every((value) => value === values[0]);
 }
+
+// A round only celebrates when the reveal transition itself happens: the same
+// round was previously unseen or unrevealed and is now revealed and unanimous.
+// Comparing against the previous state (rather than a raw boolean) means a fresh
+// load into an already-revealed round, a changed round ID, or a non-unanimous
+// reveal never animates.
+export function shouldCelebrateUnanimityReveal(
+  previous: { roundId: string; revealed: boolean } | null,
+  current: { roundId: string; revealed: boolean; isUnanimous: boolean },
+) {
+  if (!previous) return false;
+  if (previous.roundId !== current.roundId) return false;
+  if (previous.revealed) return false;
+  if (!current.revealed) return false;
+  return current.isUnanimous === true;
+}

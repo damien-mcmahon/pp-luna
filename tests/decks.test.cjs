@@ -3,7 +3,7 @@ const { test } = require("node:test");
 const { loadModule } = require("./helpers.cjs");
 
 const { DECKS } = loadModule("lib/types");
-const { alignmentForVotes, averageForVotes, mostCommonSizes, isRoundUnanimous } = loadModule("lib/voting");
+const { alignmentForVotes, averageForVotes, mostCommonSizes, isRoundUnanimous, shouldCelebrateUnanimityReveal } = loadModule("lib/voting");
 const { createTableRecord } = loadModule("lib/store");
 
 function seat(id, isDealer = false) {
@@ -81,4 +81,31 @@ test("numeric and string cards are compared strictly", () => {
   const players = [seat("a"), seat("b")];
   // 8 (number) and "8" (string) are distinct card values, never a match.
   assert.equal(isRoundUnanimous(players, { a: 8, b: "8" }), false);
+});
+
+test("a null previous state never celebrates, even when the current round is a revealed unanimous one", () => {
+  // Initial load: there is no prior state to compare against, so no burst fires.
+  assert.equal(shouldCelebrateUnanimityReveal(null, { roundId: "r1", revealed: true, isUnanimous: true }), false);
+});
+
+test("a round becoming unanimous while still unrevealed does not celebrate", () => {
+  // The final matching vote just landed, but the cards have not been revealed yet.
+  assert.equal(shouldCelebrateUnanimityReveal({ roundId: "r1", revealed: false }, { roundId: "r1", revealed: false, isUnanimous: true }), false);
+});
+
+test("an unrevealed round turning revealed and unanimous celebrates", () => {
+  // The reveal countdown completed and the cards are on the table.
+  assert.equal(shouldCelebrateUnanimityReveal({ roundId: "r1", revealed: false }, { roundId: "r1", revealed: true, isUnanimous: true }), true);
+});
+
+test("a revealed round that is not unanimous does not celebrate", () => {
+  assert.equal(shouldCelebrateUnanimityReveal({ roundId: "r1", revealed: false }, { roundId: "r1", revealed: true, isUnanimous: false }), false);
+});
+
+test("a round that was already revealed does not celebrate again", () => {
+  assert.equal(shouldCelebrateUnanimityReveal({ roundId: "r1", revealed: true }, { roundId: "r1", revealed: true, isUnanimous: true }), false);
+});
+
+test("a change of round ID does not celebrate", () => {
+  assert.equal(shouldCelebrateUnanimityReveal({ roundId: "r1", revealed: false }, { roundId: "r2", revealed: true, isUnanimous: true }), false);
 });
