@@ -18,7 +18,7 @@ The app works without environment variables as a **local demo only**. Tables and
 The production path uses Supabase Postgres and Supabase Auth:
 
 1. Create a Supabase project.
-2. Run [`supabase/schema.sql`](./supabase/schema.sql) in the SQL editor.
+2. Run [`supabase/schema.sql`](./supabase/schema.sql) in the SQL editor. This is the complete, authoritative schema including all RPC functions and security policies.
 3. Copy `.env.example` to `.env.local` and provide:
 
    ```env
@@ -32,7 +32,12 @@ The production path uses Supabase Postgres and Supabase Auth:
 
 Hosted browsers poll a non-cacheable, redacted API every 1.5 seconds instead of subscribing to public Postgres changes. Raw table/vote reads are restricted to the server, other players' unrevealed estimates are hidden, and mutations require an authenticated seat. Hosted failures never authorize a local snapshot.
 
-For an existing Supabase project, run [`supabase/migrations/20261120_t_shirt_sizes.sql`](./supabase/migrations/20261120_t_shirt_sizes.sql) before deploying this version. New projects already include these changes in `schema.sql`.
+**For existing Supabase projects** that were initialized with an older version of the schema, run the migration files in order before deploying this version:
+
+1. [`supabase/migrations/20261120_t_shirt_sizes.sql`](./supabase/migrations/20261120_t_shirt_sizes.sql)
+2. [`supabase/migrations/20261120000200_secure_auth.sql`](./supabase/migrations/20261120000200_secure_auth.sql)
+
+New projects should use the complete `schema.sql` above, which already includes all changes.
 
 ## Product behavior
 
