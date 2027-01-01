@@ -115,6 +115,40 @@ test("unrevealed values are hidden from participants and spectators", () => {
   assert.deepEqual(tableForViewer(table, null).currentRound.votes, { a: 8, b: "XL" });
 });
 
+test("the viewer projection reports unanimity without exposing other players' cards", () => {
+  const seat = (id, isDealer = false) => ({ id, name: id, team: "", isCreator: false, isDealer, joinedAt: "", lastSeenAt: "" });
+  const table = {
+    members: [seat("a"), seat("b"), seat("c")],
+    currentRound: { revealed: false, votes: { a: 8, b: 8, c: 8 }, revealedAt: undefined },
+    history: [],
+  };
+
+  // Every viewer of a unanimous round sees the boolean, and no other card value.
+  for (const viewerId of ["a", "b", "c", null]) {
+    const projected = tableForViewer(table, viewerId);
+    assert.equal(projected.currentRound.isUnanimous, true);
+    assert.deepEqual(projected.currentRound.votes, viewerId
+      ? { a: viewerId === "a" ? 8 : null, b: viewerId === "b" ? 8 : null, c: viewerId === "c" ? 8 : null }
+      : { a: null, b: null, c: null });
+  }
+
+  // A split table is not unanimous, and the redaction still hides the losing card.
+  table.currentRound.votes = { a: 8, b: 5, c: 8 };
+  const split = tableForViewer(table, "a");
+  assert.equal(split.currentRound.isUnanimous, false);
+  assert.deepEqual(split.currentRound.votes, { a: 8, b: null, c: null });
+
+  // The dealer's vote never counts toward the boolean.
+  table.members = [seat("dealer", true), seat("a"), seat("b")];
+  table.currentRound.votes = { dealer: 1, a: 5, b: 5 };
+  assert.equal(tableForViewer(table, "a").currentRound.isUnanimous, true);
+
+  // A round with no eligible voters is not unanimous.
+  table.members = [seat("dealer", true)];
+  table.currentRound.votes = { dealer: 5 };
+  assert.equal(tableForViewer(table, "dealer").currentRound.isUnanimous, false);
+});
+
 test("oversized request bodies are rejected", async () => {
   await assert.rejects(readJson(new Request("https://vegas.test/api", {
     method: "POST", body: JSON.stringify({ value: "a".repeat(20_000) }),

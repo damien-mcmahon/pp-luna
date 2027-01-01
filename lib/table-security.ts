@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { cookieName, readCookie, secureCookie } from "@/lib/http-security";
 import { TableRecord } from "@/lib/types";
+import { isRoundUnanimous } from "@/lib/voting";
 
 export function seatCookieName(slug: string) {
   return cookieName(`vegas-seat-${encodeURIComponent(slug)}`);
@@ -26,11 +27,15 @@ export function setSeatCookie(response: NextResponse, slug: string, token: strin
 }
 
 export function tableForViewer(table: TableRecord, viewerId: string | null): TableRecord {
+  // Unanimity is computed from the complete round before any redaction so the
+  // signal never depends on (or reveals) the underlying card values.
+  const isUnanimous = isRoundUnanimous(table.members, table.currentRound.votes);
   return {
     ...table,
     viewerId,
     currentRound: {
       ...table.currentRound,
+      isUnanimous,
       votes: Object.fromEntries(Object.entries(table.currentRound.votes).map(([id, value]) => [
         id, table.currentRound.revealed || id === viewerId ? value : null,
       ])),

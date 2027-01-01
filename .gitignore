@@ -6,3 +6,6 @@ out/
 .env*
 !.env.example
 *.log
+
+# Tasks
+docs/tasks/
