@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Power Bars Test</title>
+  <link rel="stylesheet" href="../app/globals.css">
+  <style>
+    body {
+      padding: 40px;
+      background: var(--night);
+      color: var(--ink);
+    }
+    .test-section {
+      margin-bottom: 40px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.026);
+    }
+    .test-section h2 {
+      margin-bottom: 20px;
+      font-family: Oswald, sans-serif;
+      font-size: 20px;
+    }
+    .test-row {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+    .test-label {
+      color: #899286;
+      font-size: 10px;
+    }
+    .team-metric-test {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 76px 30px;
+      align-items: center;
+      gap: 8px;
+      margin-top: 13px;
+      padding: 10px;
+      border: 1px solid var(--line);
+    }
+    .team-metric-copy-test {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .team-metric-copy-test b {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #a8b0a1;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .team-metric-copy-test b i {
+      width: 4px;
+      height: 4px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--coral);
+    }
+    .team-metric-name-test {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .team-metric-copy-test small {
+      color: #687267;
+      font-family: 'DM Mono', monospace;
+      font-size: 7px;
+    }
+    .team-metric-value-test {
+      color: #b5c5ae;
+      font-family: 'DM Mono', monospace;
+      font-size: 8px;
+      font-weight: 400;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <h1>Power Bars Visual Test</h1>
+
+  <!-- Test all charge levels -->
+  <div class="test-section">
+    <h2>Charge Levels (0, 1, 24, 25, 49, 50, 74, 75, 89, 90, 99, 100)</h2>
+    
+    <div class="test-row">
+      <span class="test-label">0% (empty)</span>
+      <span class="power-bar power-gold power-level-empty">
+        <i class="power-fill" style="width: 0%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">1% (dormant)</span>
+      <span class="power-bar power-gold power-level-dormant">
+        <i class="power-fill" style="width: 1%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">24% (dormant)</span>
+      <span class="power-bar power-gold power-level-dormant">
+        <i class="power-fill" style="width: 24%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">25% (warming)</span>
+      <span class="power-bar power-gold power-level-warming">
+        <i class="power-fill" style="width: 25%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">49% (warming)</span>
+      <span class="power-bar power-gold power-level-warming">
+        <i class="power-fill" style="width: 49%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">50% (charging)</span>
+      <span class="power-bar power-gold power-level-charging">
+        <i class="power-fill" style="width: 50%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">74% (charging)</span>
+      <span class="power-bar power-gold power-level-charging">
+        <i class="power-fill" style="width: 74%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">75% (charged)</span>
+      <span class="power-bar power-gold power-level-charged">
+        <i class="power-fill" style="width: 75%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">89% (charged)</span>
+      <span class="power-bar power-gold power-level-charged">
+        <i class="power-fill" style="width: 89%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">90% (critical)</span>
+      <span class="power-bar power-gold power-level-critical">
+        <i class="power-fill" style="width: 90%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">99% (critical)</span>
+      <span class="power-bar power-gold power-level-critical">
+        <i class="power-fill" style="width: 99%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">100% (critical)</span>
+      <span class="power-bar power-gold power-level-critical">
+        <i class="power-fill" style="width: 100%"></i>
+      </span>
+    </div>
+  </div>
+
+  <!-- Test tone mapping -->
+  <div class="test-section">
+    <h2>Tone Mapping (Gold, Mint, Coral)</h2>
+    
+    <div class="test-row">
+      <span class="test-label">Gold 75%</span>
+      <span class="power-bar power-gold power-level-charged">
+        <i class="power-fill" style="width: 75%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">Mint 75%</span>
+      <span class="power-bar power-mint power-level-charged">
+        <i class="power-fill" style="width: 75%"></i>
+      </span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-label">Coral 75%</span>
+      <span class="power-bar power-coral power-level-charged">
+        <i class="power-fill" style="width: 75%"></i>
+      </span>
+    </div>
+  </div>
+
+  <!-- Test team metric layout -->
+  <div class="test-section">
+    <h2>Team Metric Layout</h2>
+    
+    <div class="team-metric-test">
+      <span class="team-metric-copy-test">
+        <b><i></i><span class="team-metric-name-test">Alpha Team</span></b>
+        <small>3/4 voted</small>
+      </span>
+      <span class="power-bar power-coral power-bar-compact power-level-charged">
+        <i class="power-fill" style="width: 75%"></i>
+      </span>
+      <b class="team-metric-value-test">75%</b>
+    </div>
+
+    <div class="team-metric-test">
+      <span class="team-metric-copy-test">
+        <b><i></i><span class="team-metric-name-test">A Very Long Team Name That Should Truncate</span></b>
+        <small>2/5 voted</small>
+      </span>
+      <span class="power-bar power-coral power-bar-compact power-level-warming">
+        <i class="power-fill" style="width: 40%"></i>
+      </span>
+      <b class="team-metric-value-test">40%</b>
+    </div>
+  </div>
+
+  <!-- Test compact sizes -->
+  <div class="test-section">
+    <h2>Compact Meters (Ledger, 7px)</h2>
+    
+    <div class="test-row">
+      <span class="test-label">Compact 75%</span>
+      <span class="power-bar power-bar-compact power-gold power-level-charged">
+        <i class="power-fill" style="width: 75%"></i>
+      </span>
+    </div>
+  </div>
+
+  <!-- Test revealed result (8px) -->
+  <div class="test-section">
+    <h2>Revealed Result (8px)</h2>
+    
+    <div class="test-row">
+      <span class="test-label">Result 75%</span>
+      <span class="power-bar power-gold power-level-charged" style="height: 8px;">
+        <i class="power-fill" style="width: 75%"></i>
+      </span>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>Instructions</h2>
+    <p>Open this file in a browser to verify:</p>
+    <ul>
+      <li>All charge levels (0, 1, 24, 25, 49, 50, 74, 75, 89, 90, 99, 100) display correctly</li>
+      <li>Tone mapping (gold, mint, coral) works as expected</li>
+      <li>Team metric layout has proper 3-column grid</li>
+      <li>Long team names truncate with ellipsis</li>
+      <li>Animations (sweep, pulse) are visible on charging/charged/critical levels</li>
+      <li>Compact meters are 7px high</li>
+      <li>Revealed result is 8px high</li>
+    </ul>
+  </div>
+</body>
+</html>

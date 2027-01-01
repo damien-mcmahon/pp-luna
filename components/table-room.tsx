@@ -255,8 +255,31 @@ function ConfettiOverlay({ burst }: { burst: number }) {
   return <canvas ref={canvasRef} className="unanimity-confetti" aria-hidden="true" />;
 }
 
-function MetricBar({ value, tone = "gold", compact = false }: { value: number; tone?: string; compact?: boolean }) {
-  return <span className={`power-bar ${compact ? "power-bar-compact" : ""}`}><i className={`power-fill power-${tone}`} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /><b>{value}%</b></span>;
+function getChargeLevel(value: number) {
+  const clamped = Math.max(0, Math.min(100, value));
+  if (clamped === 0) return "empty";
+  if (clamped < 25) return "dormant";
+  if (clamped < 50) return "warming";
+  if (clamped < 75) return "charging";
+  if (clamped < 90) return "charged";
+  return "critical";
+}
+
+function MetricBar({ value, tone = "gold", compact = false, label }: { value: number; tone?: string; compact?: boolean; label: string }) {
+  const clamped = Math.max(0, Math.min(100, value));
+  const level = getChargeLevel(clamped);
+  return (
+    <span
+      className={`power-bar power-${tone} ${compact ? "power-bar-compact" : ""} power-level-${level}`}
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={clamped}
+    >
+      <i className="power-fill" style={{ width: `${clamped}%` }} />
+    </span>
+  );
 }
 
 function SeatCard({ member, voted, revealed, vote, color, isYou, index, total }: { member: Participant; voted: boolean; revealed: boolean; vote?: CardValue | null; color: string; isYou: boolean; index: number; total: number }) {
@@ -300,8 +323,8 @@ function RoundLedger({ history, current }: { history: RoundSummary[]; current: T
   return <div className="round-ledger">
     <div className="panel-label"><span>RECENT HANDS</span><small>{totalRounds} TOTAL</small></div>
     {rounds.length === 0 && !current.revealed ? <div className="ledger-empty"><Clock3 size={15} /><span>Your completed rounds will land here.</span></div> : <>
-      {currentSummary && <div className="ledger-row ledger-current"><span className="ledger-round">{String(currentSummary.number).padStart(2, "0")}</span><span className="ledger-task">{currentSummary.task || "Untitled hand"}</span><b>{displayEstimate(currentSummary.votes, currentSummary.average)}</b><MetricBar value={currentSummary.alignment} compact /></div>}
-      {rounds.map((round) => <div className="ledger-row" key={round.id}><span className="ledger-round">{String(round.number).padStart(2, "0")}</span><span className="ledger-task">{round.task || "Untitled hand"}</span><b>{displayEstimate(round.votes, round.average)}</b><MetricBar value={round.alignment} compact /></div>)}
+      {currentSummary && <div className="ledger-row ledger-current"><span className="ledger-round">{String(currentSummary.number).padStart(2, "0")}</span><span className="ledger-task">{currentSummary.task || "Untitled hand"}</span><b>{displayEstimate(currentSummary.votes, currentSummary.average)}</b><MetricBar value={currentSummary.alignment} compact label={`Round ${currentSummary.number} alignment`} /></div>}
+      {rounds.map((round) => <div className="ledger-row" key={round.id}><span className="ledger-round">{String(round.number).padStart(2, "0")}</span><span className="ledger-task">{round.task || "Untitled hand"}</span><b>{displayEstimate(round.votes, round.average)}</b><MetricBar value={round.alignment} compact label={`Round ${round.number} alignment`} /></div>)}
     </>}
   </div>;
 }
@@ -734,7 +757,7 @@ export default function TableRoom({ slug }: { slug: string }) {
             </> : <>
               <div className="revealed-kicker"><span className="table-pip gold-pip" /> HAND REVEALED <span className="table-pip gold-pip" /></div>
               <div className={`revealed-cards ${activeParticipants.length > 7 ? "revealed-cards-many" : ""}`}>{activeParticipants.map((member, index) => <div className="revealed-card" key={member.id} style={{ "--reveal-index": index } as React.CSSProperties}><span>{table.currentRound.votes[member.id] ?? "—"}</span><small>{member.name.split(" ")[0]}</small></div>)}</div>
-              <div className="center-results"><div><small>TABLE ALIGNMENT</small><strong>{alignment}%</strong><MetricBar value={alignment} /></div><div><small>{estimateLabel.toUpperCase()}</small><strong>{estimate}</strong><span className="result-spark">{table.currentRound.votes && Object.keys(table.currentRound.votes).length} votes in</span></div></div>
+              <div className="center-results"><div><small>TABLE ALIGNMENT</small><strong>{alignment}%</strong><MetricBar value={alignment} label="Table alignment" /></div><div><small>{estimateLabel.toUpperCase()}</small><strong>{estimate}</strong><span className="result-spark">{table.currentRound.votes && Object.keys(table.currentRound.votes).length} votes in</span></div></div>
               {isCreator && <div className="revealed-actions"><button className="button button-primary" onClick={() => startNextRound(false)}><RefreshCw size={15} /> Replay hand</button><button className="button button-ghost-light" onClick={() => startNextRound(true)}><Trash2 size={15} /> Clear table</button></div>}
               {!isCreator && <div className="waiting-dealer revealed-note">{isSpectator ? <><Eye size={15} /><span>You are watching the table</span></> : <><Check size={15} /><span>The dealer is choosing what&apos;s next</span></>}</div>}
             </>}
@@ -749,7 +772,7 @@ export default function TableRoom({ slug }: { slug: string }) {
       <aside className="room-sidebar">
         <section className="sidebar-panel roster-panel"><div className="panel-heading"><div><div className="eyebrow">AT THE TABLE</div><h2>{table.members.length} {table.members.length === 1 ? "player" : "players"}</h2></div><span className="online-count"><i /> LIVE</span></div><div className="roster-list">{table.members.map((member, index) => <div className={`roster-row ${member.id === identity?.participantId ? "roster-you" : ""}`} key={member.id}><span className={`roster-avatar avatar-${memberColor(index)}`}>{initials(member.name)}</span><span className="roster-copy"><b>{member.name}{member.id === identity?.participantId && <em>YOU</em>}</b><small>{member.isDealer ? "Dealer" : member.team || "No team"}</small></span>{member.isDealer ? <Crown size={14} className="roster-crown" fill="currentColor" /> : <span className={`roster-vote-dot ${table.currentRound.votes[member.id] !== undefined ? "ready" : ""}`} title={table.currentRound.votes[member.id] !== undefined ? "Card dealt" : "Thinking"} />}{isCreator && !member.isCreator && <button className="remove-player" onClick={() => removeMember(member.id)} aria-label={`Remove ${member.name}`}><X size={13} /></button>}</div>)}</div><button className="invite-button" onClick={copyTableLink}><UserPlus size={15} /> Invite a player <Copy size={13} /></button></section>
 
-        <section className="sidebar-panel metrics-panel"><div className="panel-heading"><div><div className="eyebrow">THE READ</div><h2>Power bars</h2></div><Info size={15} /></div><div className="metric-item"><div><span>Table alignment</span><b>{table.currentRound.revealed ? `${alignment}%` : "—"}</b></div><MetricBar value={alignment} tone="gold" /></div><div className="metric-item"><div><span>Session coherence</span><b>{coherence ? `${coherence}%` : "—"}</b></div><MetricBar value={coherence} tone="mint" /></div><div className="metric-average"><span>{estimateLabel}</span><strong>{estimate}</strong><small>{table.currentRound.revealed ? "across the table" : "revealed after the hand"}</small></div>{table.currentRound.revealed && <div className="team-metrics"><div className="subpanel-label">BY TEAM</div>{teamMetrics.map((metric) => <div className="team-metric" key={metric.team}><span><i /> {metric.team}<small>{metric.votes}/{metric.members} voted</small></span><MetricBar value={metric.alignment} tone="coral" compact /></div>)}</div>}</section>
+        <section className="sidebar-panel metrics-panel"><div className="panel-heading"><div><div className="eyebrow">THE READ</div><h2>Power bars</h2></div><Info size={15} /></div><div className="metric-item"><div><span>Table alignment</span><b>{table.currentRound.revealed ? `${alignment}%` : "—"}</b></div><MetricBar value={alignment} tone="gold" label="Table alignment" /></div><div className="metric-item"><div><span>Session coherence</span><b>{coherence ? `${coherence}%` : "—"}</b></div><MetricBar value={coherence} tone="mint" label="Session coherence" /></div><div className="metric-average"><span>{estimateLabel}</span><strong>{estimate}</strong><small>{table.currentRound.revealed ? "across the table" : "revealed after the hand"}</small></div>{table.currentRound.revealed && <div className="team-metrics"><div className="subpanel-label">BY TEAM</div>{teamMetrics.map((metric) => <div className="team-metric" key={metric.team}><span className="team-metric-copy"><b><i /><span className="team-metric-name">{metric.team}</span></b><small>{metric.votes}/{metric.members} voted</small></span><MetricBar value={metric.alignment} tone="coral" compact label={`${metric.team} alignment`} /><b className="team-metric-value">{metric.alignment}%</b></div>)}</div>}</section>
 
         <section className="sidebar-panel ledger-panel"><RoundLedger history={table.history} current={table.currentRound} /></section>
 
