@@ -28,6 +28,9 @@ export interface Round {
   task: string;
   votes: Votes;
   revealed: boolean;
+  // Server-computed signal so the browser can celebrate unanimity without ever
+  // receiving other participants' card values before the reveal.
+  isUnanimous?: boolean;
   createdAt: string;
   revealStartedAt?: string;
   revealedAt?: string;

@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import confetti from "canvas-confetti";
 import {
   ArrowLeft,
   ArrowRight,
@@ -60,7 +61,7 @@ import {
   TeamMetric,
   Votes,
 } from "@/lib/types";
-import { alignmentForVotes, averageForVotes, mostCommonSizes } from "@/lib/voting";
+import { alignmentForVotes, averageForVotes, isRoundUnanimous, mostCommonSizes } from "@/lib/voting";
 
 const MAX_TABLE_MEMBERS = 20;
 const DENSE_SEAT_THRESHOLD = 8;
@@ -211,6 +212,49 @@ function initials(name: string) {
     .toUpperCase();
 }
 
+const CONFETTI_COLORS = ["#efbb57", "#8ddcac", "#f06543", "#b48de5", "#5dbdff"];
+
+function prefersReducedMotion() {
+  return typeof window !== "undefined"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+// A dedicated, pointer-events-none canvas layered above the felt so the burst is
+// scoped to the table and never blocks a vote or a reveal.
+function ConfettiOverlay({ burst }: { burst: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fireRef = useRef<((options?: confetti.Options) => Promise<null> | null) | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const fire = confetti.create(canvas, { resize: true, disableForReducedMotion: true });
+    fireRef.current = fire as (options?: confetti.Options) => Promise<null> | null;
+    return () => {
+      fire.reset();
+      fireRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!burst) return;
+    const fire = fireRef.current;
+    if (!fire || prefersReducedMotion()) return;
+    void fire({
+      particleCount: 180,
+      spread: 100,
+      startVelocity: 42,
+      decay: 0.92,
+      scalar: 1.05,
+      ticks: 220,
+      origin: { x: 0.5, y: 0.62 },
+      colors: CONFETTI_COLORS,
+    });
+  }, [burst]);
+
+  return <canvas ref={canvasRef} className="unanimity-confetti" aria-hidden="true" />;
+}
+
 function MetricBar({ value, tone = "gold", compact = false }: { value: number; tone?: string; compact?: boolean }) {
   return <span className={`power-bar ${compact ? "power-bar-compact" : ""}`}><i className={`power-fill power-${tone}`} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /><b>{value}%</b></span>;
 }
@@ -282,6 +326,10 @@ export default function TableRoom({ slug }: { slug: string }) {
   const taskValueRef = useRef("");
   const persistQueueRef = useRef<Promise<void>>(Promise.resolve());
   const applyRemoteTableRef = useRef<(remoteTable: TableRecord) => void>(() => undefined);
+  const [confettiBurst, setConfettiBurst] = useState(0);
+  // Tracks the last seen unanimity state per round so a burst only fires on a
+  // genuine non-unanimous -> unanimous transition, never on a fresh page load.
+  const unanimityRef = useRef<{ roundId: string; isUnanimous: boolean } | null>(null);
 
   const currentMember = table?.members.find((member) => member.id === identity?.participantId);
   const isSpectator = identity?.role === "spectator";
@@ -437,6 +485,26 @@ export default function TableRoom({ slug }: { slug: string }) {
     // The shared timestamp starts a local countdown; its exact timing is not synchronized.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table?.currentRound.revealStartedAt, table?.currentRound.revealed, isCreator]);
+
+  // Fire a burst only when an unrevealed round flips from non-unanimous to
+  // unanimous. The ref is re-baselined whenever the round ID changes, so loading
+  // or refreshing into an already-unanimous round never animates.
+  useEffect(() => {
+    if (!table) return;
+    const { id: roundId, revealed } = table.currentRound;
+    const isUnanimous = hostedTablesEnabled
+      ? table.currentRound.isUnanimous === true
+      : isRoundUnanimous(table.members, table.currentRound.votes);
+    const previous = unanimityRef.current;
+    const justTurnedUnanimous = Boolean(previous)
+      && previous!.roundId === roundId
+      && !previous!.isUnanimous
+      && isUnanimous;
+    unanimityRef.current = { roundId, isUnanimous };
+    if (!revealed && justTurnedUnanimous) {
+      setConfettiBurst((count) => count + 1);
+    }
+  }, [table]);
 
   async function joinTable(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -644,6 +712,7 @@ export default function TableRoom({ slug }: { slug: string }) {
         <div className="room-heading"><div><div className="eyebrow"><span className="eyebrow-dot" /> TABLE {table.slug.toUpperCase()}</div><h1>{table.currentRound.revealed ? "The hand is on the table." : "Keep your cards close."}</h1><p>{table.currentRound.revealed ? "The room has spoken. Read the signal, then deal the next task." : isSpectator ? "Follow every card and reveal in real time. You are watching only." : "Choose your estimate in private. The dealer will call the reveal."}</p></div><button className="share-button" onClick={copyTableLink}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Link copied" : "Share invite"}</button></div>
 
         <section className={`felt-table ${table.members.length > DENSE_SEAT_THRESHOLD ? "felt-table-crowded" : ""}`} aria-label={`${table.name} planning poker table`}>
+          <ConfettiOverlay burst={confettiBurst} />
           <div className="felt-stitch" />
           <div className={`felt-task ${isCreator && !table.currentRound.revealed ? "felt-task-editable" : ""}`}>
             <span className="felt-task-kicker">ROUND {String(table.currentRound.number).padStart(2, "0")}</span>

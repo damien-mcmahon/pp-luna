@@ -253,6 +253,9 @@ input { outline: none; }
 
 /* Dense tables use a compact ring so every seat remains visible up to the room limit. */
 .felt-table-crowded { min-height: 780px; }
+
+/* Unanimity confetti: a dedicated, non-interactive canvas layered above the felt. */
+.unanimity-confetti { position: absolute; inset: 0; z-index: 9; width: 100%; height: 100%; pointer-events: none; }
 .felt-table-crowded .table-center { top: 51%; width: min(68%, 520px); }
 .felt-table-crowded .center-revealed { top: 51%; }
 .felt-table-crowded .felt-task { top: 82px; }
